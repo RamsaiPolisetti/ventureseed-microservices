@@ -1,0 +1,23 @@
+/* Authentication modal: intentionally scoped so campaign and contribution forms retain their layout. */
+.auth-modal{width:min(540px,calc(100% - 28px));padding:0;overflow:hidden;border:1px solid rgba(255,255,255,.75);border-radius:24px;background:#fffdfa;box-shadow:0 32px 90px rgba(9,25,18,.4)}
+.auth-modal::backdrop{background:rgba(16,31,24,.62);backdrop-filter:blur(8px)}
+.auth-modal .modal-close{z-index:3;right:18px;top:15px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(246,245,240,.88);font-size:1.55rem;line-height:1;color:#52615a;transition:background .2s,transform .2s}
+.auth-modal .modal-close:hover{background:#e8eee7;transform:rotate(90deg)}
+.auth-layout{position:relative;isolation:isolate;padding:34px 42px 30px;background:linear-gradient(140deg,rgba(255,255,255,.92),rgba(250,249,245,.96))}
+.auth-accent{position:absolute;border-radius:50%;pointer-events:none;filter:blur(1px)}
+.auth-accent-one{width:210px;height:210px;right:-105px;top:-110px;background:radial-gradient(circle,rgba(201,238,88,.72),rgba(201,238,88,0) 68%)}
+.auth-accent-two{width:170px;height:170px;left:-110px;bottom:-120px;background:radial-gradient(circle,rgba(166,221,203,.42),rgba(166,221,203,0) 70%)}
+.auth-brandline{position:relative;z-index:1;display:flex;align-items:center;gap:10px;margin-bottom:23px}
+.auth-brandline .eyebrow{margin:0;color:#5f7068;font-size:.67rem;letter-spacing:.12em}
+.auth-seed-mark{width:29px;height:29px;padding:7px 7px 6px;display:flex;align-items:flex-end;gap:2px;border-radius:10px 10px 10px 3px;background:#18342a;box-shadow:0 5px 12px rgba(24,52,42,.16)}
+.auth-seed-mark i{display:block;width:4px;border-radius:99px;background:#c9ee58}.auth-seed-mark i:nth-child(1){height:7px}.auth-seed-mark i:nth-child(2){height:12px}.auth-seed-mark i:nth-child(3){height:16px}
+.auth-step{margin-left:auto;padding:6px 9px;border:1px solid rgba(22,37,34,.1);border-radius:99px;background:rgba(255,255,255,.65);font:500 .58rem/1 "DM Mono",monospace;color:#607169;text-transform:uppercase;letter-spacing:.05em}
+.auth-header{position:relative;z-index:1;margin-bottom:26px}.auth-header h2{max-width:380px;font-size:clamp(2.05rem,7vw,2.7rem);line-height:1.02;letter-spacing:-.075em}.auth-header p{max-width:360px;margin:10px 0 0;color:#68756f;font-size:.83rem;line-height:1.65}
+.auth-form{position:relative;z-index:1;gap:17px}.auth-form label.auth-field{display:grid;gap:8px;color:#304039;font-size:.72rem;font-weight:800;letter-spacing:.005em}.auth-form .auth-field>span{display:flex;justify-content:space-between;align-items:center}.auth-form .auth-field small{font:500 .58rem "DM Mono",monospace;color:#7c8882;letter-spacing:0;text-transform:uppercase}
+.auth-form input,.auth-form select{width:100%;min-height:52px;padding:14px 15px;border:1px solid #d9dfda;border-radius:11px;background:rgba(255,255,255,.92);color:var(--ink);font:600 .85rem Manrope,Arial,sans-serif;outline:none;transition:border-color .2s,box-shadow .2s,background .2s}
+.auth-form input::placeholder{color:#9ba59f;font-weight:500}.auth-form input:focus,.auth-form select:focus{border-color:#82aa66;background:#fff;box-shadow:0 0 0 4px rgba(135,183,102,.15)}
+.auth-register-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:15px;border:1px solid rgba(99,139,84,.18);border-radius:14px;background:linear-gradient(135deg,rgba(218,239,221,.63),rgba(248,249,242,.8))}.auth-register-fields.hidden{display:none}.auth-register-fields .auth-field{margin:0}
+.auth-form .form-error{margin:0;padding:11px 13px;border-radius:10px;font-size:.72rem;line-height:1.45}.auth-form .form-submit{min-height:54px;margin-top:4px;border-radius:13px;font-size:.83rem;box-shadow:0 10px 20px rgba(19,48,38,.17)}.auth-form .form-submit:hover{box-shadow:0 14px 26px rgba(19,48,38,.25)}
+.auth-reassurance{position:relative;z-index:1;display:flex;align-items:center;gap:9px;margin-top:19px;padding:10px 12px;border-radius:10px;background:rgba(234,241,232,.74);color:#587064}.auth-reassurance span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#c9ee58;color:#31543f;font-size:.72rem}.auth-reassurance p{margin:0;font-size:.67rem;line-height:1.35}
+.auth-modal .switch-copy{position:relative;z-index:1;margin:21px 0 0;padding-top:20px;border-top:1px solid rgba(22,37,34,.08);font-size:.75rem}.auth-modal .switch-copy button{padding:2px 4px;border-radius:4px;color:#477c43}.auth-modal .switch-copy button:hover{background:#e8f2db}
+@media(max-width:560px){.auth-layout{padding:30px 23px 25px}.auth-header{margin-bottom:23px}.auth-header h2{font-size:2rem}.auth-register-fields{grid-template-columns:1fr;gap:13px}.auth-step{display:none}.auth-modal .modal-close{right:13px;top:11px}}

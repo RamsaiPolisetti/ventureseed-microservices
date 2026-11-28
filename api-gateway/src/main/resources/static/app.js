@@ -1,0 +1,202 @@
+const state = {
+  token: localStorage.getItem('ventureseed.token') || '',
+  email: localStorage.getItem('ventureseed.email') || '',
+  role: localStorage.getItem('ventureseed.role') || '',
+  campaigns: [],
+  authMode: 'login'
+};
+
+const $ = (selector) => document.querySelector(selector);
+const icons = ['☼', '◒', '⌁', '✦', '♧'];
+
+function escapeHtml(value = '') {
+  return String(value).replace(/[&<>'"]/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[character]));
+}
+
+function setSession({ token, email, role }) {
+  state.token = token; state.email = email; state.role = role;
+  localStorage.setItem('ventureseed.token', token);
+  localStorage.setItem('ventureseed.email', email);
+  localStorage.setItem('ventureseed.role', role);
+}
+
+function clearSession() {
+  state.token = ''; state.email = ''; state.role = '';
+  ['ventureseed.token','ventureseed.email','ventureseed.role'].forEach(key => localStorage.removeItem(key));
+}
+
+async function api(path, options = {}) {
+  const headers = { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) };
+  if (state.token) headers.Authorization = `Bearer ${state.token}`;
+  const response = await fetch(path, { ...options, headers });
+  const type = response.headers.get('content-type') || '';
+  const body = type.includes('application/json') ? await response.json().catch(() => ({})) : await response.text();
+  if (!response.ok) {
+    if (response.status === 401 && state.token) { clearSession(); renderSession(); }
+    const message = typeof body === 'object' ? (body.message || body.error || 'The request could not be completed.') : body;
+    throw new Error(message || 'The request could not be completed.');
+  }
+  return body;
+}
+
+function showToast(message) {
+  const toast = $('#toast'); toast.textContent = message; toast.classList.remove('hidden');
+  window.clearTimeout(showToast.timeout); showToast.timeout = window.setTimeout(() => toast.classList.add('hidden'), 3600);
+}
+
+function setRegistrationRole(role = 'BACKER') {
+  const selectedRole = role === 'CREATOR' ? 'CREATOR' : 'BACKER';
+  const roleInput = $('#authForm [name="role"]');
+  const roleHint = $('#authRoleHint');
+  if (roleInput) roleInput.value = selectedRole;
+  document.querySelectorAll('[data-role-choice]').forEach(option => {
+    option.classList.toggle('is-selected', option.dataset.roleChoice === selectedRole);
+  });
+  if (roleHint) {
+    roleHint.textContent = selectedRole === 'CREATOR'
+      ? 'Create a campaign, set a funding goal, and invite your community to support it.'
+      : 'Donate to campaigns and follow the change you help create.';
+  }
+}
+
+function renderSession() {
+  const actions = $('#headerActions'); const dashboard = $('#dashboard'); const dashboardLink = $('#dashboardLink');
+  if (!state.token) {
+    actions.innerHTML = '<button class="button button-quiet" data-action="login">Sign in</button><button class="button button-dark" data-action="register">Join VentureSeed <span>↗</span></button>';
+    dashboard.classList.add('hidden'); dashboardLink.classList.add('hidden'); return;
+  }
+  actions.innerHTML = `<button class="button button-outline" data-action="dashboard">${escapeHtml(state.email.split('@')[0])} · ${escapeHtml(state.role.toLowerCase())}</button><button class="button button-quiet" data-action="signout">Sign out</button>`;
+  dashboard.classList.remove('hidden'); dashboardLink.classList.remove('hidden');
+  $('#welcomeTitle').textContent = `Welcome back, ${state.email.split('@')[0]}.`;
+  $('#userChip').textContent = `${state.role} · ${state.email}`;
+  $('#creatorPanel').classList.toggle('hidden', state.role !== 'CREATOR');
+  $('#adminPanel').classList.toggle('hidden', state.role !== 'ADMIN');
+  $('#adminContributionList').classList.add('hidden');
+  $('#backerPanel').classList.toggle('hidden', state.role !== 'BACKER');
+}
+
+function displayCampaigns() {
+  const grid = $('#campaignGrid');
+  if (!state.token) {
+    grid.innerHTML = '<div class="empty-card"><div><strong>Sign in to see live campaigns.</strong><p>Explore people and projects already making a difference.</p><button class="button button-dark" data-action="login">Sign in to discover <span>→</span></button></div></div>';
+    return;
+  }
+  if (!state.campaigns.length) {
+    grid.innerHTML = '<div class="empty-card"><div><strong>No campaigns yet.</strong><p>Be the first person to share a meaningful idea.</p></div></div>';
+    return;
+  }
+  grid.innerHTML = state.campaigns.map((campaign, index) => {
+    const current = Number(campaign.currentAmount || 0); const target = Number(campaign.targetAmount || 0);
+    const percentage = target ? Math.min(100, Math.round(current / target * 100)) : 0;
+    const deadline = campaign.deadline ? new Date(`${campaign.deadline}T00:00:00`).toLocaleDateString(undefined, { month:'short', day:'numeric', year:'numeric' }) : 'Open-ended';
+    return `<article class="campaign-card"><div class="campaign-art art-${index % 5}"><span>${icons[index % icons.length]}</span></div><div class="campaign-body"><span class="campaign-tag">${escapeHtml(campaign.status || 'ACTIVE')} · Campaign #${campaign.id}</span><h3>${escapeHtml(campaign.title)}</h3><p>${escapeHtml(campaign.description)}</p><div class="campaign-info"><div><strong>₹${current.toLocaleString('en-IN')}</strong> <small>of ₹${target.toLocaleString('en-IN')}</small></div><span>${percentage}% funded</span></div><div class="progress-track"><span style="width:${percentage}%"></span></div><div class="campaign-actions"><time>Ends ${deadline}</time><button class="mini-button" data-action="contribute" data-id="${campaign.id}" data-title="${escapeHtml(campaign.title)}">Contribute</button></div></div></article>`;
+  }).join('');
+}
+
+async function loadCampaigns() {
+  if (!state.token) { displayCampaigns(); return; }
+  $('#campaignGrid').innerHTML = '<div class="loading-card"><span class="loader"></span><p>Loading live campaigns…</p></div>';
+  try { state.campaigns = await api('/api/campaigns'); $('#campaignNotice').classList.add('hidden'); }
+  catch (error) { state.campaigns = []; $('#campaignNotice').textContent = error.message; $('#campaignNotice').classList.remove('hidden'); }
+  displayCampaigns();
+}
+
+function openAuth(mode = 'login', preferredRole = 'BACKER') {
+  state.authMode = mode; const registering = mode === 'register'; const adminLogin = mode === 'admin';
+  $('#authEyebrow').textContent = registering ? 'Welcome to VentureSeed' : adminLogin ? 'Administrator access' : 'Welcome back';
+  $('#authTitle').textContent = registering ? 'Start your VentureSeed journey' : adminLogin ? 'Sign in as an administrator' : 'Sign in to VentureSeed';
+  $('#authDescription').textContent = registering ? 'Create your space, choose your path, and turn a meaningful idea into momentum.' : adminLogin ? 'Use the approved email and password assigned to your administrator account.' : 'Pick up where your ideas and community left off.';
+  $('#authStep').textContent = registering ? 'Create your account' : adminLogin ? 'Admin only' : 'Member access';
+  $('#registerFields').classList.toggle('hidden', !registering);
+  if (registering) setRegistrationRole(preferredRole);
+  $('#authSubmit').innerHTML = registering ? 'Create account <span>→</span>' : adminLogin ? 'Secure admin sign in <span>→</span>' : 'Sign in <span>→</span>';
+  $('#authSwitch').innerHTML = registering ? 'Already a member? <button data-action="switch-login">Sign in</button>' : adminLogin ? 'Not an administrator? <button data-action="switch-login">Member sign in</button>' : 'New here? <button data-action="switch-register">Create an account</button>';
+  $('#authForm [name="password"]').autocomplete = registering ? 'new-password' : 'current-password';
+  $('#authError').classList.add('hidden');
+  const authModal = $('#authModal');
+  if (!authModal.open) authModal.showModal();
+  authModal.scrollTop = 0;
+  window.requestAnimationFrame(() => $('#authModal').querySelector('input:not([type="hidden"])')?.focus());
+}
+
+function openContribution(button) {
+  if (!state.token) { openAuth('login'); return; }
+  $('#contributionForm').reset(); $('#contributionForm [name="campaignId"]').value = button.dataset.id;
+  $('#contributionTitle').textContent = `Back “${button.dataset.title}”`;
+  $('#contributionError').classList.add('hidden'); $('#contributeModal').showModal();
+}
+
+function setMinimumDeadline() {
+  const deadline = $('#campaignForm [name="deadline"]');
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1); deadline.min = tomorrow.toISOString().slice(0, 10);
+}
+
+document.addEventListener('click', event => {
+  const roleChoice = event.target.closest('[data-role-choice]');
+  if (roleChoice) { setRegistrationRole(roleChoice.dataset.roleChoice); return; }
+  const target = event.target.closest('[data-action]'); if (!target) return;
+  const action = target.dataset.action;
+  if (action === 'login') openAuth('login');
+  if (action === 'register') openAuth('register', target.dataset.registerRole || 'BACKER');
+  if (action === 'switch-login') openAuth('login');
+  if (action === 'switch-register') openAuth('register');
+  if (action === 'admin-login') openAuth('admin');
+  if (action === 'close-modal') target.closest('dialog').close();
+  if (action === 'explore') document.querySelector('#campaigns').scrollIntoView({ behavior:'smooth' });
+  if (action === 'refresh') loadCampaigns();
+  if (action === 'contribute') openContribution(target);
+  if (action === 'create-campaign') { setMinimumDeadline(); $('#campaignError').classList.add('hidden'); $('#campaignModal').showModal(); }
+  if (action === 'dashboard') document.querySelector('#dashboard').scrollIntoView({ behavior:'smooth' });
+  if (action === 'load-admin-contributions') loadAdminContributions();
+  if (action === 'signout') { clearSession(); renderSession(); loadCampaigns(); showToast('You’ve been signed out.'); }
+});
+
+$('#authForm').addEventListener('submit', async event => {
+  event.preventDefault(); const form = new FormData(event.currentTarget); const error = $('#authError'); error.classList.add('hidden');
+  const payload = { email: form.get('email'), password: form.get('password') };
+  if (state.authMode === 'register') Object.assign(payload, { name: form.get('name'), role: form.get('role') });
+  try {
+    if (state.authMode === 'register') { await api('/api/auth/register', { method:'POST', body:JSON.stringify(payload) }); showToast('Account created. Please sign in.'); openAuth('login'); return; }
+    const login = await api('/api/auth/login', { method:'POST', body:JSON.stringify(payload) });
+    if (state.authMode === 'admin' && login.role !== 'ADMIN') {
+      throw new Error('This account does not have administrator access. Use Donor or Creator sign in instead.');
+    }
+    setSession(login); $('#authModal').close(); renderSession(); loadCampaigns(); showToast(state.authMode === 'admin' ? 'Administrator access granted.' : 'Welcome back to VentureSeed.');
+  } catch (exception) { error.textContent = exception.message; error.classList.remove('hidden'); }
+});
+
+$('#authModal').addEventListener('focusin', event => {
+  event.target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+});
+
+$('#campaignForm').addEventListener('submit', async event => {
+  event.preventDefault(); const form = new FormData(event.currentTarget); const error = $('#campaignError'); error.classList.add('hidden');
+  const payload = Object.fromEntries(form.entries()); payload.targetAmount = Number(payload.targetAmount);
+  try { await api('/api/campaigns', { method:'POST', body:JSON.stringify(payload) }); $('#campaignModal').close(); event.currentTarget.reset(); await loadCampaigns(); document.querySelector('#campaigns').scrollIntoView({ behavior:'smooth' }); showToast('Your campaign is live.'); }
+  catch (exception) { error.textContent = exception.message; error.classList.remove('hidden'); }
+});
+
+$('#contributionForm').addEventListener('submit', async event => {
+  event.preventDefault(); const form = new FormData(event.currentTarget); const error = $('#contributionError'); error.classList.add('hidden');
+  const payload = { campaignId:Number(form.get('campaignId')), amount:Number(form.get('amount')) };
+  try { await api('/api/contributions', { method:'POST', body:JSON.stringify(payload) }); $('#contributeModal').close(); await loadCampaigns(); showToast('Thank you — your contribution has been recorded.'); }
+  catch (exception) { error.textContent = exception.message; error.classList.remove('hidden'); }
+});
+
+async function loadAdminContributions() {
+  const list = $('#adminContributionList');
+  list.classList.remove('hidden');
+  list.innerHTML = '<p>Loading protected contribution records…</p>';
+  try {
+    const contributions = await api('/api/contributions');
+    if (!Array.isArray(contributions) || !contributions.length) {
+      list.innerHTML = '<p>No contributions have been recorded yet.</p>'; return;
+    }
+    list.innerHTML = contributions.map(contribution => `<article><span>Contribution #${escapeHtml(contribution.id)}</span><strong>₹${Number(contribution.amount || 0).toLocaleString('en-IN')}</strong><p>Campaign #${escapeHtml(contribution.campaignId)} · Backer #${escapeHtml(contribution.backerId)} · ${escapeHtml(contribution.status || 'SUCCESS')}</p></article>`).join('');
+  } catch (exception) {
+    list.innerHTML = `<p>${escapeHtml(exception.message)}</p>`;
+  }
+}
+
+$('#year').textContent = new Date().getFullYear();
+renderSession(); loadCampaigns();

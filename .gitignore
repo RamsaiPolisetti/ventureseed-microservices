@@ -1,0 +1,22 @@
+# Java / Maven build output
+**/target/
+**/.mvn/timing.properties
+**/.mvn/wrapper/maven-wrapper.jar
+.maven-cache/
+
+# IDE files
+.classpath
+.project
+.settings/
+.factorypath
+.vscode/
+
+# Operating-system and log files
+*.log
+.DS_Store
+Thumbs.db
+
+# Local secrets and environment files
+.env
+.env.*
+!*.env.example

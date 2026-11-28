@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="VentureSeed — discover and fund ideas that move communities forward." />
+  <title>VentureSeed | Fund what matters</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/auth.css" />
+  <link rel="stylesheet" href="/roles.css" />
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="VentureSeed home">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>Venture<span>Seed</span></span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="#campaigns">Discover</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#dashboard" id="dashboardLink" class="hidden">Dashboard</a>
+    </nav>
+    <div class="header-actions" id="headerActions">
+      <button class="button button-quiet" data-action="login">Sign in</button>
+      <button class="button button-dark" data-action="register">Join VentureSeed <span>↗</span></button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero section-shell">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="signal"></span> Community-powered progress</p>
+        <h1>Ideas grow when we <em>back</em> them together.</h1>
+        <p class="hero-text">VentureSeed makes it easy to discover meaningful projects, support people with bright ideas, and build momentum where it counts.</p>
+        <div class="hero-actions">
+          <button class="button button-lime" data-action="explore">Explore campaigns <span>↓</span></button>
+          <button class="text-button" data-action="register">Launch your idea <span>→</span></button>
+        </div>
+        <div class="trust-row">
+          <div class="avatar-stack" aria-hidden="true"><b>R</b><b>M</b><b>A</b><b>+</b></div>
+          <p><strong>One place for collective impact.</strong><br />From first spark to fully funded.</p>
+        </div>
+      </div>
+
+      <div class="hero-visual" aria-label="VentureSeed campaign preview">
+        <div class="orbit orbit-large"></div><div class="orbit orbit-small"></div>
+        <div class="seed seed-one"></div><div class="seed seed-two"></div><div class="seed seed-three"></div>
+        <article class="feature-card">
+          <div class="feature-art"><span class="sun"></span><span class="hill hill-back"></span><span class="hill hill-front"></span><span class="windmill">✦</span></div>
+          <div class="feature-meta"><span>Featured project</span><span class="dot-label">Open</span></div>
+          <h2>Sunlight for<br />every street.</h2>
+          <div class="progress-track"><span></span></div>
+          <div class="feature-footer"><strong>₹ 42,500 <small>raised</small></strong><span>85% funded</span></div>
+        </article>
+        <div class="floating-pill pill-supporters"><span class="mini-avatars">◒ ◐ ◑</span><strong>236</strong><small>supporters</small></div>
+        <div class="floating-pill pill-impact"><span>✦</span><strong>Real impact</strong></div>
+      </div>
+    </section>
+
+    <section class="impact-strip section-shell" aria-label="VentureSeed impact">
+      <div><strong>100%</strong><span>community-led</span></div>
+      <div><strong>01</strong><span>simple place to begin</span></div>
+      <div><strong>∞</strong><span>possibilities unlocked</span></div>
+      <p>Small contributions.<br /><em>Meaningful change.</em></p>
+    </section>
+
+    <section class="campaign-section section-shell" id="campaigns">
+      <div class="section-heading">
+        <div><p class="eyebrow">Discover ideas in motion</p><h2>Projects worth rooting for.</h2></div>
+        <button class="button button-outline" data-action="refresh">Refresh <span>↻</span></button>
+      </div>
+      <div id="campaignNotice" class="campaign-notice hidden"></div>
+      <div class="campaign-grid" id="campaignGrid" aria-live="polite">
+        <div class="loading-card"><span class="loader"></span><p>Loading live campaigns…</p></div>
+      </div>
+    </section>
+
+    <section class="how-section section-shell" id="how-it-works">
+      <div class="how-intro"><p class="eyebrow">A kinder way to build</p><h2>From an early idea to a real-world difference.</h2></div>
+      <div class="steps">
+        <article><span class="step-number">01</span><div class="step-icon">✳</div><h3>Share your vision</h3><p>Turn your purpose into a campaign that people can understand and believe in.</p></article>
+        <article><span class="step-number">02</span><div class="step-icon">◌</div><h3>Find your people</h3><p>Invite supporters to join the journey, one thoughtful contribution at a time.</p></article>
+        <article><span class="step-number">03</span><div class="step-icon">↗</div><h3>Make it happen</h3><p>Reach your goal, create momentum, and show what a community can do.</p></article>
+      </div>
+    </section>
+
+    <section class="dashboard section-shell hidden" id="dashboard">
+      <div class="dashboard-top"><div><p class="eyebrow">Your VentureSeed space</p><h2 id="welcomeTitle">Welcome back.</h2></div><div class="user-chip" id="userChip"></div></div>
+      <div class="dashboard-panel" id="creatorPanel">
+        <div><span class="panel-kicker">CREATOR STUDIO</span><h3>Ready to move an idea forward?</h3><p>Create a campaign and bring the people around you into the story.</p></div>
+        <button class="button button-lime" data-action="create-campaign">Create campaign <span>↗</span></button>
+      </div>
+      <div class="admin-panel hidden" id="adminPanel">
+        <div><span class="panel-kicker">ADMIN CONSOLE</span><h3>Platform access is active.</h3><p>Review recorded contributions through the protected administrator endpoint.</p></div>
+        <button class="button button-dark" data-action="load-admin-contributions">View all contributions <span>→</span></button>
+      </div>
+      <div class="admin-contribution-list hidden" id="adminContributionList" aria-live="polite"></div>
+      <div class="backer-panel hidden" id="backerPanel"><span>✦</span><div><h3>You’re ready to make a difference.</h3><p>Explore a campaign above and contribute whatever feels right.</p></div><a href="#campaigns" class="text-button">Discover projects →</a></div>
+    </section>
+
+    <section class="role-section section-shell" id="join">
+      <div class="role-section-intro">
+        <p class="eyebrow"><span class="signal"></span> Choose your path</p>
+        <h2>Bring an idea to life or help one grow.</h2>
+        <p>VentureSeed gives every person a clear place to start. Select the account that matches how you want to take part.</p>
+      </div>
+      <div class="role-grid">
+        <article class="role-card role-card-donor">
+          <span class="role-icon" aria-hidden="true">✦</span>
+          <span class="role-kicker">DONOR / BACKER</span>
+          <h3>Support an idea you believe in.</h3>
+          <p>Discover campaigns, make secure contributions, and follow the impact you help create.</p>
+          <button class="button button-dark" data-action="register" data-register-role="BACKER">Join as donor <span>→</span></button>
+        </article>
+        <article class="role-card role-card-creator">
+          <span class="role-icon" aria-hidden="true">↗</span>
+          <span class="role-kicker">CREATOR</span>
+          <h3>Turn your purpose into a campaign.</h3>
+          <p>Share your story, set a goal, and invite your community to build momentum with you.</p>
+          <button class="button button-lime" data-action="register" data-register-role="CREATOR">Join as creator <span>→</span></button>
+        </article>
+        <article class="role-card role-card-admin">
+          <span class="role-icon" aria-hidden="true">◆</span>
+          <span class="role-kicker">ADMIN</span>
+          <h3>Already part of the team?</h3>
+          <p>Admin accounts are assigned by the platform. Sign in with your approved administrator email.</p>
+          <button class="button button-outline" data-action="admin-login">Admin sign in <span>→</span></button>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer section-shell"><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Venture<span>Seed</span></span></a><p>Built for ideas that deserve a chance.</p><span>© <span id="year"></span> VentureSeed</span></footer>
+
+  <dialog class="modal auth-modal" id="authModal" aria-labelledby="authTitle" aria-describedby="authDescription"><button class="modal-close" data-action="close-modal" aria-label="Close dialog">×</button><div class="auth-accent auth-accent-one"></div><div class="auth-accent auth-accent-two"></div><div class="auth-layout"><div class="auth-brandline"><span class="auth-seed-mark" aria-hidden="true"><i></i><i></i><i></i></span><p class="eyebrow" id="authEyebrow">Welcome back</p><span class="auth-step" id="authStep">Member access</span></div><div class="modal-header auth-header"><h2 id="authTitle">Sign in to VentureSeed</h2><p id="authDescription">Pick up where your ideas and community left off.</p></div><form id="authForm" class="form-stack auth-form" novalidate><div id="registerFields" class="auth-register-fields hidden"><label class="auth-field"><span>Full name</span><input name="name" maxlength="100" autocomplete="name" placeholder="e.g. Ram Sai" /></label><div class="auth-field account-type-field"><span>How would you like to join?</span><input type="hidden" name="role" value="BACKER" /><div class="auth-role-options" role="group" aria-label="Account type"><button type="button" class="auth-role-option is-selected" data-role-choice="BACKER"><b>✦ Donor</b><small>Support projects</small></button><button type="button" class="auth-role-option" data-role-choice="CREATOR"><b>↗ Creator</b><small>Launch a campaign</small></button></div><p class="auth-role-hint" id="authRoleHint">Donate to campaigns and follow the change you help create.</p></div><div class="admin-signin-note"><span>◆</span><p><strong>Are you an admin?</strong> Admin accounts are assigned by the platform. <button type="button" data-action="admin-login">Sign in here</button>.</p></div></div><label class="auth-field"><span>Email address <small>Required</small></span><input required type="email" name="email" autocomplete="email" placeholder="you@example.com" /></label><label class="auth-field"><span>Password <small>8+ characters</small></span><input required type="password" name="password" minlength="8" autocomplete="current-password" placeholder="Enter your password" /></label><p class="form-error hidden" id="authError" role="alert"></p><button class="button button-dark form-submit" type="submit" id="authSubmit">Sign in <span>→</span></button></form><div class="auth-reassurance"><span aria-hidden="true">✦</span><p>Your account is protected and your details stay private.</p></div><p class="switch-copy" id="authSwitch">New here? <button type="button" data-action="switch-register">Create an account</button></p></div></dialog>
+
+  <dialog class="modal" id="campaignModal"><button class="modal-close" data-action="close-modal" aria-label="Close">×</button><div class="modal-header"><p class="eyebrow">Creator studio</p><h2>Launch your campaign</h2></div><form id="campaignForm" class="form-stack"><label>Campaign title<input required name="title" maxlength="150" placeholder="What are you building?" /></label><label>Your story<textarea required name="description" maxlength="2000" rows="4" placeholder="Tell supporters why this matters."></textarea></label><div class="form-row"><label>Funding goal (₹)<input required name="targetAmount" min="1" step="0.01" type="number" placeholder="50000" /></label><label>Deadline<input required name="deadline" type="date" /></label></div><p class="form-error hidden" id="campaignError"></p><button class="button button-dark form-submit" type="submit">Publish campaign <span>↗</span></button></form></dialog>
+
+  <dialog class="modal compact-modal" id="contributeModal"><button class="modal-close" data-action="close-modal" aria-label="Close">×</button><div class="modal-header"><p class="eyebrow">Back this idea</p><h2 id="contributionTitle">Make a contribution</h2></div><form id="contributionForm" class="form-stack"><input type="hidden" name="campaignId" /><label>Amount (₹)<input required name="amount" min="1" step="0.01" type="number" placeholder="500" /></label><p class="form-error hidden" id="contributionError"></p><button class="button button-lime form-submit" type="submit">Confirm contribution <span>→</span></button></form></dialog>
+
+  <div class="toast hidden" id="toast" role="status"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
