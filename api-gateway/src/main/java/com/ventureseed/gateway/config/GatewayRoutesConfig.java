@@ -1,5 +1,7 @@
 package com.ventureseed.gateway.config;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.gateway.server.mvc.filter.BeforeFilterFunctions;
 import org.springframework.cloud.gateway.server.mvc.filter.LoadBalancerFilterFunctions;
 import org.springframework.cloud.gateway.server.mvc.handler.GatewayRouterFunctions;
 import org.springframework.cloud.gateway.server.mvc.handler.HandlerFunctions;
@@ -13,11 +15,13 @@ import org.springframework.web.servlet.function.ServerResponse;
 public class GatewayRoutesConfig {
 
     @Bean
-    public RouterFunction<ServerResponse> authServiceRoute() {
-        return GatewayRouterFunctions.route("auth-service")
-                .route(GatewayRequestPredicates.path("/api/auth/**"), HandlerFunctions.http())
-                .filter(LoadBalancerFilterFunctions.lb("auth-service"))
-                .build();
+    public RouterFunction<ServerResponse> authServiceRoute(@Value("${AUTH_SERVICE_URL:}") String authServiceUrl) {
+        var route = GatewayRouterFunctions.route("auth-service")
+                .route(GatewayRequestPredicates.path("/api/auth/**"), HandlerFunctions.http());
+        if (!authServiceUrl.isBlank()) {
+            return route.before(BeforeFilterFunctions.uri(authServiceUrl.trim())).build();
+        }
+        return route.filter(LoadBalancerFilterFunctions.lb("auth-service")).build();
     }
 
     @Bean
