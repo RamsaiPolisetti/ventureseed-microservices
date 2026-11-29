@@ -45,6 +45,7 @@ async function api(path, options = {}) {
   const body = type.includes('application/json') ? await response.json().catch(() => ({})) : await response.text();
   if (!response.ok) {
     if (response.status === 401 && state.token) { clearSession(); renderSession(); }
+    if (type.includes('text/html')) throw new Error(`Service returned HTTP ${response.status}. Please try again shortly.`);
     const message = typeof body === 'object' ? (body.message || body.error || 'The request could not be completed.') : body;
     throw new Error(message || 'The request could not be completed.');
   }
@@ -220,17 +221,41 @@ document.addEventListener('click', event => {
 });
 
 $('#authForm').addEventListener('submit', async event => {
-  event.preventDefault(); const form = new FormData(event.currentTarget); const error = $('#authError'); error.classList.add('hidden');
+  event.preventDefault();
+  const submit = $('#authSubmit');
+  if (submit.disabled) return;
+  const form = new FormData(event.currentTarget);
+  const error = $('#authError');
+  error.classList.add('hidden');
+  const originalLabel = submit.innerHTML;
+  const mode = state.authMode;
+  submit.disabled = true;
+  submit.textContent = mode === 'register' ? 'Creating account…' : 'Signing in…';
   const payload = { email: form.get('email'), password: form.get('password') };
-  if (state.authMode === 'register') Object.assign(payload, { name: form.get('name'), role: form.get('role') });
+  if (mode === 'register') Object.assign(payload, { name: form.get('name'), role: form.get('role') });
   try {
-    if (state.authMode === 'register') { await api('/api/auth/register', { method:'POST', body:JSON.stringify(payload) }); showToast('Account created. Please sign in.'); openAuth('login'); return; }
-    const login = await api('/api/auth/login', { method:'POST', body:JSON.stringify(payload) });
-    if (state.authMode === 'admin' && login.role !== 'ADMIN') {
+    const options = { method: 'POST', body: JSON.stringify(payload), signal: AbortSignal.timeout(120000) };
+    if (mode === 'register') {
+      await api('/api/auth/register', options);
+      openAuth('login');
+      $('#authDescription').textContent = 'Account created. Sign in with your email and password.';
+      return;
+    }
+    const login = await api('/api/auth/login', options);
+    if (mode === 'admin' && login.role !== 'ADMIN') {
       throw new Error('This account does not have administrator access. Use Donor or Creator sign in instead.');
     }
     setSession(login); $('#authModal').close(); renderSession(); loadCampaigns(); showToast(state.authMode === 'admin' ? 'Administrator access granted.' : 'Welcome back to VentureSeed.');
-  } catch (exception) { error.textContent = exception.message; error.classList.remove('hidden'); }
+  } catch (exception) {
+    error.textContent = exception.name === 'TimeoutError'
+      ? (mode === 'register' ? 'Registration timed out. Try signing in to check whether your account was created.' : 'Sign-in timed out. Please try again.')
+      : exception.message;
+    error.classList.remove('hidden');
+    error.scrollIntoView({ block: 'nearest' });
+  } finally {
+    submit.disabled = false;
+    if (state.authMode === mode) submit.innerHTML = originalLabel;
+  }
 });
 
 $('#authModal').addEventListener('focusin', event => {
