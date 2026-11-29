@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/auth.css" />
   <link rel="stylesheet" href="/roles.css" />
+  <link rel="stylesheet" href="/enhancements.css" />
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -75,6 +76,14 @@
         <div><p class="eyebrow">Discover ideas in motion</p><h2>Projects worth rooting for.</h2></div>
         <button class="button button-outline" data-action="refresh">Refresh <span>↻</span></button>
       </div>
+      <div class="campaign-tools" aria-label="Campaign filters">
+        <div class="campaign-filter-group" role="group" aria-label="Filter campaigns by status">
+          <button class="filter-button is-active" data-filter="ALL" onclick="setCampaignFilter('ALL')">All campaigns</button>
+          <button class="filter-button" data-filter="ACTIVE" onclick="setCampaignFilter('ACTIVE')">Active</button>
+          <button class="filter-button" data-filter="FUNDED" onclick="setCampaignFilter('FUNDED')">Funded</button>
+        </div>
+        <label class="campaign-search"><span class="sr-only">Search campaigns</span><input id="campaignSearch" type="search" placeholder="Search campaigns" autocomplete="off" /></label>
+      </div>
       <div id="campaignNotice" class="campaign-notice hidden"></div>
       <div class="campaign-grid" id="campaignGrid" aria-live="polite">
         <div class="loading-card"><span class="loader"></span><p>Loading live campaigns…</p></div>
@@ -101,6 +110,8 @@
         <button class="button button-dark" data-action="load-admin-contributions">View all contributions <span>→</span></button>
       </div>
       <div class="admin-contribution-list hidden" id="adminContributionList" aria-live="polite"></div>
+      <div class="dashboard-metrics hidden" id="dashboardMetrics" aria-live="polite"></div>
+      <div class="my-activity hidden" id="myActivity" aria-live="polite"></div>
       <div class="backer-panel hidden" id="backerPanel"><span>✦</span><div><h3>You’re ready to make a difference.</h3><p>Explore a campaign above and contribute whatever feels right.</p></div><a href="#campaigns" class="text-button">Discover projects →</a></div>
     </section>
 

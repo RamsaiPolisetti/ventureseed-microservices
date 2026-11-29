@@ -2,8 +2,11 @@ const state = {
   token: localStorage.getItem('ventureseed.token') || '',
   email: localStorage.getItem('ventureseed.email') || '',
   role: localStorage.getItem('ventureseed.role') || '',
+  userId: null,
   campaigns: [],
-  authMode: 'login'
+  authMode: 'login',
+  campaignFilter: 'ALL',
+  campaignSearch: ''
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -13,15 +16,24 @@ function escapeHtml(value = '') {
   return String(value).replace(/[&<>'"]/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[character]));
 }
 
+function userIdFromToken(token) {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const json = decodeURIComponent(atob(payload).split('').map(character => `%${(`00${character.charCodeAt(0).toString(16)}`).slice(-2)}`).join(''));
+    return Number(JSON.parse(json).userId) || null;
+  } catch (_) { return null; }
+}
+
 function setSession({ token, email, role }) {
   state.token = token; state.email = email; state.role = role;
+  state.userId = userIdFromToken(token);
   localStorage.setItem('ventureseed.token', token);
   localStorage.setItem('ventureseed.email', email);
   localStorage.setItem('ventureseed.role', role);
 }
 
 function clearSession() {
-  state.token = ''; state.email = ''; state.role = '';
+  state.token = ''; state.email = ''; state.role = ''; state.userId = null;
   ['ventureseed.token','ventureseed.email','ventureseed.role'].forEach(key => localStorage.removeItem(key));
 }
 
@@ -73,6 +85,16 @@ function renderSession() {
   $('#adminPanel').classList.toggle('hidden', state.role !== 'ADMIN');
   $('#adminContributionList').classList.add('hidden');
   $('#backerPanel').classList.toggle('hidden', state.role !== 'BACKER');
+  renderDashboardData();
+}
+
+function visibleCampaigns() {
+  const query = state.campaignSearch.trim().toLowerCase();
+  return state.campaigns.filter(campaign => {
+    const statusMatch = state.campaignFilter === 'ALL' || campaign.status === state.campaignFilter;
+    const text = `${campaign.title || ''} ${campaign.description || ''}`.toLowerCase();
+    return statusMatch && (!query || text.includes(query));
+  });
 }
 
 function displayCampaigns() {
@@ -85,7 +107,12 @@ function displayCampaigns() {
     grid.innerHTML = '<div class="empty-card"><div><strong>No campaigns yet.</strong><p>Be the first person to share a meaningful idea.</p></div></div>';
     return;
   }
-  grid.innerHTML = state.campaigns.map((campaign, index) => {
+  const campaigns = visibleCampaigns();
+  if (!campaigns.length) {
+    grid.innerHTML = '<div class="empty-card"><div><strong>No matching campaigns.</strong><p>Try another search or status filter.</p></div></div>';
+    return;
+  }
+  grid.innerHTML = campaigns.map((campaign, index) => {
     const current = Number(campaign.currentAmount || 0); const target = Number(campaign.targetAmount || 0);
     const percentage = target ? Math.min(100, Math.round(current / target * 100)) : 0;
     const deadline = campaign.deadline ? new Date(`${campaign.deadline}T00:00:00`).toLocaleDateString(undefined, { month:'short', day:'numeric', year:'numeric' }) : 'Open-ended';
@@ -93,12 +120,53 @@ function displayCampaigns() {
   }).join('');
 }
 
-async function loadCampaigns() {
+async function loadCampaigns(status = state.campaignFilter) {
   if (!state.token) { displayCampaigns(); return; }
   $('#campaignGrid').innerHTML = '<div class="loading-card"><span class="loader"></span><p>Loading live campaigns…</p></div>';
-  try { state.campaigns = await api('/api/campaigns'); $('#campaignNotice').classList.add('hidden'); }
+  const path = status === 'ALL' ? '/api/campaigns' : `/api/campaigns?status=${encodeURIComponent(status)}`;
+  try { state.campaigns = await api(path); $('#campaignNotice').classList.add('hidden'); renderDashboardData(); }
   catch (error) { state.campaigns = []; $('#campaignNotice').textContent = error.message; $('#campaignNotice').classList.remove('hidden'); }
   displayCampaigns();
+}
+
+function setCampaignFilter(filter) {
+  state.campaignFilter = filter;
+  state.campaignSearch = '';
+  $('#campaignSearch').value = '';
+  document.querySelectorAll('[data-filter]').forEach(button => button.classList.toggle('is-active', button.dataset.filter === filter));
+  loadCampaigns(filter);
+}
+
+function renderDashboardData() {
+  const metrics = $('#dashboardMetrics');
+  const activity = $('#myActivity');
+  if (!state.token) { metrics.classList.add('hidden'); activity.classList.add('hidden'); return; }
+  metrics.classList.remove('hidden');
+  if (state.role === 'CREATOR') {
+    const mine = state.campaigns.filter(campaign => Number(campaign.creatorId) === state.userId);
+    const raised = mine.reduce((total, campaign) => total + Number(campaign.currentAmount || 0), 0);
+    metrics.innerHTML = `<article class="metric-card"><span>My campaigns</span><strong>${mine.length}</strong></article><article class="metric-card"><span>Active campaigns</span><strong>${mine.filter(campaign => campaign.status === 'ACTIVE').length}</strong></article><article class="metric-card"><span>Total raised</span><strong>Rs. ${raised.toLocaleString('en-IN')}</strong></article>`;
+    activity.classList.add('hidden');
+    return;
+  }
+  if (state.role === 'BACKER') {
+    metrics.innerHTML = `<article class="metric-card"><span>Live campaigns</span><strong>${state.campaigns.filter(campaign => campaign.status === 'ACTIVE').length}</strong></article><article class="metric-card"><span>Funded campaigns</span><strong>${state.campaigns.filter(campaign => campaign.status === 'FUNDED').length}</strong></article><article class="metric-card"><span>My activity</span><strong>Protected</strong></article>`;
+    loadMyContributions();
+    return;
+  }
+  metrics.classList.add('hidden'); activity.classList.add('hidden');
+}
+
+async function loadMyContributions() {
+  const activity = $('#myActivity');
+  if (!state.userId) { activity.classList.add('hidden'); return; }
+  activity.classList.remove('hidden');
+  activity.innerHTML = '<h3>My contribution history</h3><p>Loading your protected contribution records...</p>';
+  try {
+    const contributions = await api(`/api/contributions/backer/${state.userId}`);
+    if (!contributions.length) { activity.innerHTML = '<h3>My contribution history</h3><p>No contributions recorded yet.</p>'; return; }
+    activity.innerHTML = `<h3>My contribution history</h3><div class="activity-list">${contributions.map(item => `<article class="activity-card"><div><span>Campaign #${escapeHtml(item.campaignId)}</span><p>${escapeHtml(item.status || 'SUCCESS')} contribution</p></div><strong>Rs. ${Number(item.amount || 0).toLocaleString('en-IN')}</strong></article>`).join('')}</div>`;
+  } catch (error) { activity.innerHTML = `<h3>My contribution history</h3><p>${escapeHtml(error.message)}</p>`; }
 }
 
 function openAuth(mode = 'login', preferredRole = 'BACKER') {
@@ -183,6 +251,11 @@ $('#contributionForm').addEventListener('submit', async event => {
   catch (exception) { error.textContent = exception.message; error.classList.remove('hidden'); }
 });
 
+$('#campaignSearch').addEventListener('input', event => {
+  state.campaignSearch = event.target.value;
+  displayCampaigns();
+});
+
 async function loadAdminContributions() {
   const list = $('#adminContributionList');
   list.classList.remove('hidden');
@@ -199,4 +272,5 @@ async function loadAdminContributions() {
 }
 
 $('#year').textContent = new Date().getFullYear();
+state.userId = userIdFromToken(state.token);
 renderSession(); loadCampaigns();
