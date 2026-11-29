@@ -89,9 +89,16 @@ function renderSession() {
   renderDashboardData();
 }
 
+const demoCampaigns = [
+  { title: 'Rainwater for Porata Nagar', description: 'Fit rooftop gutters and a storage tank at the village school.', status: 'ACTIVE', currentAmount: 18000, targetAmount: 50000 },
+  { title: 'A Library on Wheels', description: 'Bring a weekly book cart to three neighbourhoods in Parvathipuram.', status: 'ACTIVE', currentAmount: 12000, targetAmount: 30000 },
+  { title: 'Drip Irrigation for Mango Growers', description: 'Equip a demonstration plot with drip lines for the summer growing season.', status: 'FUNDED', currentAmount: 40000, targetAmount: 40000 },
+  { title: 'Solar Lights for Evening Classes', description: 'Provide rechargeable lamps for a community study room.', status: 'FUNDED', currentAmount: 24000, targetAmount: 24000 }
+].map(campaign => ({ ...campaign, demo: true }));
+
 function visibleCampaigns() {
   const query = state.campaignSearch.trim().toLowerCase();
-  return state.campaigns.filter(campaign => {
+  return [...state.campaigns, ...demoCampaigns].filter(campaign => {
     const statusMatch = state.campaignFilter === 'ALL' || campaign.status === state.campaignFilter;
     const text = `${campaign.title || ''} ${campaign.description || ''}`.toLowerCase();
     return statusMatch && (!query || text.includes(query));
@@ -104,10 +111,6 @@ function displayCampaigns() {
     grid.innerHTML = '<div class="empty-card"><div><strong>Sign in to see live campaigns.</strong><p>Explore people and projects already making a difference.</p><button class="button button-dark" data-action="login">Sign in to discover <span>→</span></button></div></div>';
     return;
   }
-  if (!state.campaigns.length) {
-    grid.innerHTML = '<div class="empty-card"><div><strong>No campaigns yet.</strong><p>Be the first person to share a meaningful idea.</p></div></div>';
-    return;
-  }
   const campaigns = visibleCampaigns();
   if (!campaigns.length) {
     grid.innerHTML = '<div class="empty-card"><div><strong>No matching campaigns.</strong><p>Try another search or status filter.</p></div></div>';
@@ -117,16 +120,16 @@ function displayCampaigns() {
     const current = Number(campaign.currentAmount || 0); const target = Number(campaign.targetAmount || 0);
     const percentage = target ? Math.min(100, Math.round(current / target * 100)) : 0;
     const deadline = campaign.deadline ? new Date(`${campaign.deadline}T00:00:00`).toLocaleDateString(undefined, { month:'short', day:'numeric', year:'numeric' }) : 'Open-ended';
-    return `<article class="campaign-card"><div class="campaign-art art-${index % 5}"><span>${icons[index % icons.length]}</span></div><div class="campaign-body"><span class="campaign-tag">${escapeHtml(campaign.status || 'ACTIVE')} · Campaign #${campaign.id}</span><h3>${escapeHtml(campaign.title)}</h3><p>${escapeHtml(campaign.description)}</p><div class="campaign-info"><div><strong>₹${current.toLocaleString('en-IN')}</strong> <small>of ₹${target.toLocaleString('en-IN')}</small></div><span>${percentage}% funded</span></div><div class="progress-track"><span style="width:${percentage}%"></span></div><div class="campaign-actions"><time>Ends ${deadline}</time><button class="mini-button" data-action="contribute" data-id="${campaign.id}" data-title="${escapeHtml(campaign.title)}">Contribute</button></div></div></article>`;
+    return `<article class="campaign-card"><div class="campaign-art art-${index % 5}"><span>${icons[index % icons.length]}</span></div><div class="campaign-body"><span class="campaign-tag">${escapeHtml(campaign.status || 'ACTIVE')} · ${campaign.demo ? 'Demo campaign' : `Campaign #${campaign.id}`}</span><h3>${escapeHtml(campaign.title)}</h3><p>${escapeHtml(campaign.description)}</p><div class="campaign-info"><div><strong>₹${current.toLocaleString('en-IN')}</strong> <small>of ₹${target.toLocaleString('en-IN')}</small></div><span>${percentage}% funded</span></div><div class="progress-track"><span style="width:${percentage}%"></span></div><div class="campaign-actions">${campaign.demo ? '<small>Illustrative funding</small>' : `<time>Ends ${deadline}</time><button class="mini-button" data-action="contribute" data-id="${campaign.id}" data-title="${escapeHtml(campaign.title)}">Contribute</button>`}</div></div></article>`;
   }).join('');
 }
 
 async function loadCampaigns(status = state.campaignFilter) {
   if (!state.token) { displayCampaigns(); return; }
-  $('#campaignGrid').innerHTML = '<div class="loading-card"><span class="loader"></span><p>Loading live campaigns…</p></div>';
+  displayCampaigns();
   const path = status === 'ALL' ? '/api/campaigns' : `/api/campaigns?status=${encodeURIComponent(status)}`;
   try { state.campaigns = await api(path); $('#campaignNotice').classList.add('hidden'); renderDashboardData(); }
-  catch (error) { state.campaigns = []; $('#campaignNotice').textContent = error.message; $('#campaignNotice').classList.remove('hidden'); }
+  catch (error) { state.campaigns = []; $('#campaignNotice').textContent = 'Live campaigns could not be loaded. Showing demo campaigns.'; $('#campaignNotice').classList.remove('hidden'); }
   displayCampaigns();
 }
 
